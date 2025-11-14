@@ -1,0 +1,51 @@
+services:
+  web:
+    container_name: web
+    build:
+      context: .
+      dockerfile: Dockerfiles/web/Dockerfile
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      - DEBUG=True
+      - DATABASE_HOST=db
+    volumes:
+      - .:/code
+      - static_volume:/code/static
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+
+  nginx:
+    container_name: nginx
+    build:
+      context: .
+      dockerfile: Dockerfiles/nginx/Dockerfile
+    ports:
+      - '80:80'
+    volumes:
+      - ./Dockerfiles/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./html:/usr/share/nginx/html
+
+  db:
+    container_name: db
+    image: postgres:16
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $POSTGRES_USER" ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+networks:
+  default:
+
+volumes:
+  postgres_data:
+  static_volume:
